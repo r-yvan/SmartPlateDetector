@@ -41,6 +41,9 @@ def main():
         # Step 1: Detection
         plates = detector.detect(frame)
 
+        if len(plates) > 0:
+            print(f"[DEBUG] {len(plates)} potential plate(s) detected.")
+
         for box in plates:
             x, y, w, h = box
             plate_img = detector.crop_plate(frame, box)
@@ -51,16 +54,21 @@ def main():
             # Step 3: OCR
             raw_text = ocr.extract_text(aligned_plate)
             refined_text = ocr.refine_text(raw_text)
+            
+            if refined_text:
+                print(f"[DEBUG] OCR Raw: '{raw_text.strip()}' -> Refined: '{refined_text}'")
 
             # Step 4: Validation (Regex)
             valid, plate_text = validator.validate(refined_text)
 
             if valid:
+                print(f"[DEBUG] VALID plate detected: {plate_text}")
                 # Step 5: Temporal Filtering
                 temporal.add_candidate(plate_text)
                 confirmed_plate = temporal.get_confirmed_plate()
 
                 if confirmed_plate:
+                    print(f"[DEBUG] CONFIRMED plate: {confirmed_plate}")
                     # Draw on frame
                     cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
                     cv2.putText(frame, f"Confirmed: {confirmed_plate}", (x, y - 10), 
@@ -75,6 +83,10 @@ def main():
                         print(f"SAVED: {confirmed_plate}")
                         last_saved_plate = confirmed_plate
                         last_saved_time = now
+            else:
+                if refined_text:
+                    print(f"[DEBUG] Invalid plate format: {refined_text}")
+
 
             # Provide feedback on the original frame
             cv2.rectangle(frame, (x, y), (x + w, y + h), (255, 0, 0), 2)
